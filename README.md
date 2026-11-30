@@ -85,12 +85,13 @@ openssl rand -base64 48
 ```
 > Si un port est déjà occupé sur votre machine (par exemple `5432` par un autre PostgreSQL), changez `DB_PORT`, `FRONTEND_PORT` / `FRONTEND_URL` ou `MAIL_PORT` dans `.env`.
 
-### 2. Lancer la base de données et Mailpit
+### 2. Lancer la base de données, Mailpit et le frontend
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 - PostgreSQL écoute sur `localhost:${DB_PORT}` (5432 par défaut).
 - La boîte mail Mailpit est accessible sur **http://localhost:8025** : tous les emails envoyés par l'application y arrivent.
+- Le frontend est accessible sur **http://localhost:5173**. Ses dépendances Node.js sont installées dans le conteneur : pas besoin d'installer Node.js ou npm sur la machine.
 
 ### 3. Lancer le backend (API)
 ```bash
@@ -101,8 +102,10 @@ L'API répond sur **http://localhost:8080/api**. Au premier démarrage, Flyway c
 - État de l'API : http://localhost:8080/actuator/health
 - Documentation interactive (Swagger) : http://localhost:8080/swagger-ui.html
 
-### 4. Lancer le frontend
-Dans un autre terminal :
+Le frontend transmet les appels `/api` au backend sur la machine hôte. Si le backend utilise un autre port, définissez `SERVER_PORT` dans `.env`.
+
+### Développement du frontend sans Docker
+Si vous préférez lancer Vite directement sur la machine :
 ```bash
 cd frontend
 npm install

@@ -6,7 +6,8 @@ import { defineConfig } from 'vitest/config'
 // Les variables sont lues dans le fichier .env à la racine du dépôt (partagé avec le backend).
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '..', '')
-  const apiUrl = `http://localhost:${env.SERVER_PORT || '8080'}`
+  const apiUrl =
+    env.API_PROXY_URL || `http://localhost:${env.SERVER_PORT || '8080'}`
 
   return {
     plugins: [react(), tailwindcss()],

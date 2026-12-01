@@ -13,6 +13,16 @@ export class ApiError extends Error {
   }
 }
 
+let unauthorizedHandler: (() => void) | null = null
+
+/**
+ * Fonction appelée quand une requête authentifiée reçoit 401 (jeton expiré, compte désactivé…).
+ * Enregistrée par le fournisseur d'authentification pour déconnecter l'utilisateur.
+ */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler
+}
+
 type ProblemDetail = {
   detail?: string
   title?: string
@@ -49,6 +59,10 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   const response = await fetch(path, { ...rest, headers: finalHeaders, body: finalBody })
 
   if (!response.ok) {
+    // Un 401 sans jeton (ex. mauvais mot de passe à la connexion) ne doit pas déconnecter.
+    if (response.status === 401 && token) {
+      unauthorizedHandler?.()
+    }
     throw await toApiError(response)
   }
   if (response.status === 204) {

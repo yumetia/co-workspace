@@ -1,6 +1,7 @@
 package com.coworkspace.common.security;
 
 import com.coworkspace.common.config.AppProperties;
+import com.coworkspace.user.PhotoStorageService;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -21,8 +22,6 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -31,7 +30,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 /**
  * Sécurité de l'API :
  * - API sans session (stateless), authentification par jeton JWT signé HS256 (en-tête Authorization: Bearer).
- * - Le rôle de l'utilisateur est lu dans la revendication "role" du jeton (ROLE_MEMBER / ROLE_ADMIN).
+ * - À chaque requête, le compte est rechargé : il doit être actif, et son rôle (ROLE_MEMBER / ROLE_ADMIN)
+ *   est lu en base (voir {@link ActiveUserJwtConverter}).
  * - CSRF désactivé : aucun cookie d'authentification n'est utilisé.
  * - CORS limité à l'URL du frontend.
  */
@@ -39,9 +39,18 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    /** Endpoints accessibles sans être connecté. */
+    /** Actions d'authentification accessibles sans être connecté (POST uniquement). */
+    private static final String[] PUBLIC_AUTH_ENDPOINTS = {
+        "/api/auth/register",
+        "/api/auth/verify-email",
+        "/api/auth/resend-verification",
+        "/api/auth/login",
+        "/api/auth/forgot-password",
+        "/api/auth/reset-password"
+    };
+
+    /** Endpoints techniques accessibles sans être connecté. */
     private static final String[] PUBLIC_ENDPOINTS = {
-        "/api/auth/**",
         "/actuator/health",
         "/v3/api-docs/**",
         "/swagger-ui/**",
@@ -50,18 +59,22 @@ public class SecurityConfig {
     };
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ActiveUserJwtConverter activeUserJwtConverter)
+            throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS).permitAll()
+                        // Photos de profil : noms aléatoires non devinables, affichées dans des balises <img>
+                        .requestMatchers(HttpMethod.GET, PhotoStorageService.PUBLIC_URL_PREFIX + "**").permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(activeUserJwtConverter)));
         return http.build();
     }
 
@@ -95,14 +108,5 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
         return source;
-    }
-
-    private static JwtAuthenticationConverter jwtAuthenticationConverter() {
-        JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
-        authorities.setAuthoritiesClaimName("role");
-        authorities.setAuthorityPrefix("ROLE_");
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(authorities);
-        return converter;
     }
 }

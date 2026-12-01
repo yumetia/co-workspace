@@ -28,7 +28,7 @@ Elle remplace le fichier Excel du client et rend les réservations en double **i
 | Module | Fonctionnalités | État |
 |---|---|---|
 | **Socle technique** | Structure du dépôt, Docker (PostgreSQL + Mailpit), API Spring Boot sécurisée (JWT), schéma de base de données et données de référence, squelette React, CI | ✅ |
-| **Authentification** | Inscription avec validation de l'email, validation manuelle par un admin, connexion, mot de passe oublié / réinitialisation, modification du profil (nom, prénom, téléphone, photo) | ⏳ |
+| **Authentification** | Inscription avec validation de l'email, validation manuelle par un admin, connexion, mot de passe oublié / réinitialisation, modification du profil (nom, prénom, téléphone, photo) | ✅ API et interface (PR #38 à #40 + interface) |
 | **Visualisation** | Plan interactif de l'open space et des salles, couleur selon le statut actuel, équipements, nombre de places | ⏳ |
 | **Réservation** | Filtres (type, équipement, capacité), calendrier de la semaine, réservation récurrente, modification, annulation, historique, événement privé / public | ⏳ |
 | **Administration** | CRUD des espaces et équipements, liste des membres (actif / inactif), validation des inscriptions, tableau de bord (réservations du jour, taux d'occupation de la semaine) | ⏳ |
@@ -123,13 +123,16 @@ docker compose down -v     # arrête et SUPPRIME les données de la base
 
 ## Comptes de démonstration
 
-> ⏳ Disponible avec le module Authentification : ces comptes seront créés automatiquement en profil `dev`.
+Ces comptes sont créés automatiquement au démarrage de l'API en profil `dev` (profil par défaut). Ils ne sont jamais créés en test ni en production.
 
-| Rôle | Email | Mot de passe |
-|---|---|---|
-| Administrateur | `admin@coworkspace.local` | `Admin123!` |
-| Membre | `alice@coworkspace.local` | `Member123!` |
-| Membre | `bob@coworkspace.local` | `Member123!` |
+| Rôle | Email | Mot de passe | Statut |
+|---|---|---|---|
+| Administrateur | `admin@coworkspace.local` | `Admin123!` | actif |
+| Membre | `alice@coworkspace.local` | `Member123!` | actif |
+| Membre | `bob@coworkspace.local` | `Member123!` | actif |
+| Membre | `charlie@coworkspace.local` | `Member123!` | en attente de validation par l'admin |
+
+Le contrat complet de l'API est décrit dans [`docs/api.md`](docs/api.md).
 
 ---
 

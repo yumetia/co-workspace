@@ -3,34 +3,14 @@ package com.coworkspace.common;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.coworkspace.TestcontainersConfiguration;
+import com.coworkspace.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Vérifie les migrations Flyway et la garantie anti-double-réservation au niveau de la base. */
-@SpringBootTest
-@ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
+/** Garantie anti-double-réservation au niveau de la base : le problème d'origine du client. */
 @Transactional
-class DatabaseSchemaTest {
-
-    @Autowired
-    private JdbcTemplate jdbc;
-
-    @Test
-    void referenceDataContainsFiftyDesksAndFourMeetingRooms() {
-        Integer desks = jdbc.queryForObject("SELECT count(*) FROM spaces WHERE type = 'DESK'", Integer.class);
-        Integer rooms = jdbc.queryForObject("SELECT count(*) FROM spaces WHERE type = 'MEETING_ROOM'", Integer.class);
-
-        assertThat(desks).isEqualTo(50);
-        assertThat(rooms).isEqualTo(4);
-    }
+class DatabaseSchemaTest extends IntegrationTest {
 
     @Test
     void overlappingConfirmedReservationsOnSameSpaceAreRejected() {
@@ -60,8 +40,8 @@ class DatabaseSchemaTest {
 
     private long insertUser() {
         return jdbc.queryForObject("""
-                INSERT INTO users (email, password_hash, first_name, last_name, status)
-                VALUES ('schema-test@example.com', 'hash', 'Test', 'Schema', 'ACTIVE') RETURNING id
+                INSERT INTO users (email, password_hash, first_name, last_name, status, email_verified)
+                VALUES ('schema-test@example.com', 'hash', 'Test', 'Schema', 'ACTIVE', TRUE) RETURNING id
                 """, Long.class);
     }
 

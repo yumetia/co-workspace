@@ -1,14 +1,31 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
+import { useAuth } from '../../features/auth/authContext'
 
-/** Liens de navigation principaux : chaque module ajoutera son entrée ici. */
-const NAV_LINKS: { to: string; label: string }[] = [
-  { to: '/', label: 'Accueil' },
+type NavItem = { to: string; label: string; end?: boolean }
+
+/** Liens selon l'état de connexion et le rôle : chaque module ajoutera son entrée ici. */
+const MEMBER_LINKS: NavItem[] = [
+  { to: '/', label: 'Accueil', end: true },
   { to: '/plan', label: 'Plan 3D' },
+  { to: '/profile', label: 'Mon profil' },
+]
+const ADMIN_LINKS: NavItem[] = [{ to: '/admin/pending', label: 'Inscriptions' }]
+const GUEST_LINKS: NavItem[] = [
+  { to: '/login', label: 'Connexion' },
+  { to: '/register', label: 'Inscription' },
 ]
 
 export function AppLayout() {
+  const { user, logout } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
+
+  const links = !user
+    ? GUEST_LINKS
+    : user.role === 'ADMIN'
+      ? [...MEMBER_LINKS, ...ADMIN_LINKS]
+      : MEMBER_LINKS
+  const closeMenu = () => setMenuOpen(false)
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -31,14 +48,15 @@ export function AppLayout() {
 
           <nav
             id="main-nav"
-            className={`${menuOpen ? 'flex' : 'hidden'} absolute top-16 right-0 left-0 flex-col gap-1 border-b border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur-xl md:static md:flex md:flex-row md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none`}
+            aria-label="Navigation principale"
+            className={`${menuOpen ? 'flex' : 'hidden'} absolute top-16 right-0 left-0 z-10 flex-col gap-1 border-b border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur-xl md:static md:flex md:flex-row md:items-center md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none`}
           >
-            {NAV_LINKS.map((link) => (
+            {links.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
-                end
-                onClick={() => setMenuOpen(false)}
+                end={link.end}
+                onClick={closeMenu}
                 className={({ isActive }) =>
                   `rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                     isActive
@@ -50,6 +68,21 @@ export function AppLayout() {
                 {link.label}
               </NavLink>
             ))}
+            {user && (
+              <div className="mt-2 flex items-center gap-3 border-t border-slate-200 pt-3 md:mt-0 md:ml-3 md:border-t-0 md:border-l md:pt-0 md:pl-3">
+                <span className="text-sm text-slate-600">{user.firstName}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu()
+                    logout()
+                  }}
+                  className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+                >
+                  Se déconnecter
+                </button>
+              </div>
+            )}
           </nav>
         </div>
       </header>

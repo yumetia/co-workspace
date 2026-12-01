@@ -1,6 +1,7 @@
 package com.coworkspace.notification;
 
 import com.coworkspace.auth.event.EmailVerificationRequestedEvent;
+import com.coworkspace.auth.event.PasswordResetRequestedEvent;
 import com.coworkspace.common.config.AppProperties;
 import com.coworkspace.user.event.AccountApprovedEvent;
 import java.net.URLEncoder;
@@ -34,10 +35,15 @@ public class AccountEmailListener {
     @Async
     @TransactionalEventListener
     public void onEmailVerificationRequested(EmailVerificationRequestedEvent event) {
-        String link = properties.frontendUrl() + "/verify-email?token="
-                + URLEncoder.encode(event.token(), StandardCharsets.UTF_8);
         send(event.email(), "Confirmez votre adresse email", "verify-email",
-                Map.of("firstName", event.firstName(), "link", link));
+                Map.of("firstName", event.firstName(), "link", linkWithToken("/verify-email", event.token())));
+    }
+
+    @Async
+    @TransactionalEventListener
+    public void onPasswordResetRequested(PasswordResetRequestedEvent event) {
+        send(event.email(), "Réinitialisation de votre mot de passe", "reset-password",
+                Map.of("firstName", event.firstName(), "link", linkWithToken("/reset-password", event.token())));
     }
 
     @Async
@@ -45,6 +51,10 @@ public class AccountEmailListener {
     public void onAccountApproved(AccountApprovedEvent event) {
         send(event.email(), "Votre compte CoWork'Space est validé", "account-approved",
                 Map.of("firstName", event.firstName(), "link", properties.frontendUrl() + "/login"));
+    }
+
+    private String linkWithToken(String path, String token) {
+        return properties.frontendUrl() + path + "?token=" + URLEncoder.encode(token, StandardCharsets.UTF_8);
     }
 
     private void send(String to, String subject, String template, Map<String, Object> variables) {

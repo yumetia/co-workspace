@@ -5,6 +5,7 @@ import com.coworkspace.auth.dto.EmailRequest;
 import com.coworkspace.auth.dto.LoginRequest;
 import com.coworkspace.auth.dto.MessageResponse;
 import com.coworkspace.auth.dto.RegisterRequest;
+import com.coworkspace.auth.dto.ResetPasswordRequest;
 import com.coworkspace.auth.dto.TokenRequest;
 import com.coworkspace.common.security.CurrentUserId;
 import com.coworkspace.user.dto.UserResponse;
@@ -23,10 +24,13 @@ public class AuthController {
 
     private final AuthService authService;
     private final RegistrationService registrationService;
+    private final PasswordResetService passwordResetService;
 
-    public AuthController(AuthService authService, RegistrationService registrationService) {
+    public AuthController(AuthService authService, RegistrationService registrationService,
+                          PasswordResetService passwordResetService) {
         this.authService = authService;
         this.registrationService = registrationService;
+        this.passwordResetService = passwordResetService;
     }
 
     @PostMapping("/register")
@@ -43,6 +47,16 @@ public class AuthController {
     @PostMapping("/resend-verification")
     public MessageResponse resendVerification(@Valid @RequestBody EmailRequest request) {
         return registrationService.resendVerification(request.email());
+    }
+
+    @PostMapping("/forgot-password")
+    public MessageResponse forgotPassword(@Valid @RequestBody EmailRequest request) {
+        return passwordResetService.requestReset(request.email());
+    }
+
+    @PostMapping("/reset-password")
+    public MessageResponse resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        return passwordResetService.resetPassword(request.token(), request.password());
     }
 
     @PostMapping("/login")

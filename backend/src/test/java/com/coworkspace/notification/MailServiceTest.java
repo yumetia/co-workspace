@@ -55,7 +55,7 @@ class MailServiceTest {
     }
 
     private static AppProperties properties() {
-        return new AppProperties("http://localhost:5173", "no-reply@coworkspace.local", "Europe/Paris",
+        return new AppProperties("http://localhost:5173", "no-reply@coworkspace.local", "Europe/Paris", "target/test-uploads",
                 new AppProperties.Jwt("unused-secret-unused-secret-unused-secret", Duration.ofHours(8)),
                 new AppProperties.Tokens(Duration.ofHours(24), Duration.ofHours(1)));
     }

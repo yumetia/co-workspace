@@ -2,3 +2,4 @@
 app:
   jwt:
     secret: test-secret-key-that-is-long-enough-for-hs256-signing
+  upload-dir: target/test-uploads

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{mail/layout :: layout(~{::content})}">
+<body>
+<th:block th:fragment="content">
+    <p>Bonjour <span th:text="${firstName}">Alice</span>,</p>
+    <p>Bonne nouvelle : votre compte a été validé. Vous pouvez dès maintenant réserver un poste ou une salle.</p>
+    <p style="margin:28px 0;">
+        <a th:href="${link}"
+           style="background:#1f55e0;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;">
+            Me connecter
+        </a>
+    </p>
+</th:block>
+</body>
+</html>

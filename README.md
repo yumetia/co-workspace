@@ -28,7 +28,7 @@ Elle remplace le fichier Excel du client et rend les réservations en double **i
 | Module | Fonctionnalités | État |
 |---|---|---|
 | **Socle technique** | Structure du dépôt, Docker (PostgreSQL + Mailpit), API Spring Boot sécurisée (JWT), schéma de base de données et données de référence, squelette React, CI | ✅ |
-| **Authentification** | Inscription avec validation de l'email, validation manuelle par un admin, connexion, mot de passe oublié / réinitialisation, modification du profil (nom, prénom, téléphone, photo) | 🚧 connexion + `/me` faits |
+| **Authentification** | Inscription avec validation de l'email, validation manuelle par un admin, connexion, mot de passe oublié / réinitialisation, modification du profil (nom, prénom, téléphone, photo) | 🚧 connexion, inscription, confirmation email et validation admin faites |
 | **Visualisation** | Plan interactif de l'open space et des salles, couleur selon le statut actuel, équipements, nombre de places | ⏳ |
 | **Réservation** | Filtres (type, équipement, capacité), calendrier de la semaine, réservation récurrente, modification, annulation, historique, événement privé / public | ⏳ |
 | **Administration** | CRUD des espaces et équipements, liste des membres (actif / inactif), validation des inscriptions, tableau de bord (réservations du jour, taux d'occupation de la semaine) | ⏳ |

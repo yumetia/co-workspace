@@ -8,7 +8,6 @@ import { ResetPasswordPage } from '../features/auth/ResetPasswordPage'
 import { VerifyEmailPage } from '../features/auth/VerifyEmailPage'
 import { HomePage } from '../features/home/HomePage'
 import { ProfilePage } from '../features/profile/ProfilePage'
-import { SpacePlan } from '../features/spaces/SpacePlan'
 import { ErrorPage } from './ErrorPage'
 import { GuestOnly, RequireAdmin, RequireAuth } from './guards'
 import { NotFoundPage } from './NotFoundPage'
@@ -40,7 +39,13 @@ export const routes: RouteObject[] = [
         element: <RequireAuth />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: 'plan', element: <SpacePlan /> },
+          {
+            path: 'plan',
+            // Chargée à la demande : Babylon.js (plusieurs Mo) n'est téléchargé que pour cette page.
+            lazy: async () => ({
+              Component: (await import('../features/spaces/SpacePlan')).SpacePlan,
+            }),
+          },
           { path: 'profile', element: <ProfilePage /> },
           {
             path: 'admin',

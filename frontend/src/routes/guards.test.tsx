@@ -24,6 +24,14 @@ describe('accès aux pages et session', () => {
     expect(tokenStorage.get()).toBe('jwt')
   })
 
+  it('réserve le plan 3D aux membres connectés', async () => {
+    mockApi({})
+
+    renderApp('/plan')
+
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+  })
+
   it("refuse la page d'administration à un membre", async () => {
     tokenStorage.set('jwt')
     mockApi({ 'GET /api/auth/me': () => json(member) })

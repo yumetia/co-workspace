@@ -19,6 +19,7 @@ public record AppProperties(
         @NotBlank String frontendUrl,
         @NotBlank String mailFrom,
         @NotBlank String timezone,
+        @NotBlank String uploadDir,
         @Valid @NotNull Jwt jwt,
         @Valid @NotNull Tokens tokens) {
 

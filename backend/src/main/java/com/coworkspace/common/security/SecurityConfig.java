@@ -1,6 +1,7 @@
 package com.coworkspace.common.security;
 
 import com.coworkspace.common.config.AppProperties;
+import com.coworkspace.user.PhotoStorageService;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -67,6 +68,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS).permitAll()
+                        // Photos de profil : noms aléatoires non devinables, affichées dans des balises <img>
+                        .requestMatchers(HttpMethod.GET, PhotoStorageService.PUBLIC_URL_PREFIX + "**").permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

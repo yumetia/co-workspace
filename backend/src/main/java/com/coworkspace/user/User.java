@@ -122,6 +122,24 @@ public class User {
         status = UserStatus.ACTIVE;
     }
 
+    /** Modifie les informations du profil (l'email et le rôle ne sont jamais modifiables ici). */
+    public void updateProfile(String firstName, String lastName, String phone) {
+        this.firstName = firstName.trim();
+        this.lastName = lastName.trim();
+        this.phone = blankToNull(phone);
+    }
+
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+    }
+
+    /** Remplace la photo et renvoie l'URL de l'ancienne (ou null), pour pouvoir supprimer le fichier. */
+    public String replacePhoto(String newPhotoUrl) {
+        String previous = photoUrl;
+        photoUrl = newPhotoUrl;
+        return previous;
+    }
+
     public void promoteToAdmin() {
         role = Role.ADMIN;
     }

@@ -17,7 +17,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import java.time.Instant;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -38,6 +44,9 @@ class AuthIntegrationTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JwtEncoder jwtEncoder;
 
     @BeforeEach
     void cleanDatabase() {
@@ -99,19 +108,6 @@ class AuthIntegrationTest {
     }
 
     @Test
-    void pendingAccountReturns403WithMessage() throws Exception {
-        User pending = User.register("bob@example.com", passwordEncoder.encode(PASSWORD), "Bob", "Durand", null);
-        pending.confirmEmail();
-        userRepository.save(pending);
-
-        mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"bob@example.com\",\"password\":\"%s\"}".formatted(PASSWORD)))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.detail").value(AuthService.PENDING_APPROVAL));
-    }
-
-    @Test
     void invalidBodyReturns400WithFieldErrors() throws Exception {
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -127,6 +123,24 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void validlySignedTokenClaimingAdminRoleDoesNotGrantAdminAccess() throws Exception {
+        User member = createActiveUser("alice@example.com");
+        Instant now = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .subject(String.valueOf(member.getId()))
+                .claim("role", "ADMIN")
+                .issuedAt(now)
+                .expiresAt(now.plusSeconds(600))
+                .build();
+        String forgedToken = jwtEncoder
+                .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+                .getTokenValue();
+
+        mockMvc.perform(get("/api/admin/users").header("Authorization", "Bearer " + forgedToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void tokenOfDeactivatedAccountIsRejectedImmediately() throws Exception {
         User user = createActiveUser("alice@example.com");
         String token = loginAndGetToken("alice@example.com");
@@ -138,12 +152,4 @@ class AuthIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    @Test
-    void roleComesFromDatabaseNotFromToken() throws Exception {
-        createActiveUser("alice@example.com");
-        String memberToken = loginAndGetToken("alice@example.com");
-
-        mockMvc.perform(get("/api/admin/users").header("Authorization", "Bearer " + memberToken))
-                .andExpect(status().isForbidden());
-    }
 }

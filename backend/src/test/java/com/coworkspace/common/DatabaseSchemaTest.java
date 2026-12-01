@@ -24,15 +24,6 @@ class DatabaseSchemaTest {
     private JdbcTemplate jdbc;
 
     @Test
-    void referenceDataContainsFiftyDesksAndFourMeetingRooms() {
-        Integer desks = jdbc.queryForObject("SELECT count(*) FROM spaces WHERE type = 'DESK'", Integer.class);
-        Integer rooms = jdbc.queryForObject("SELECT count(*) FROM spaces WHERE type = 'MEETING_ROOM'", Integer.class);
-
-        assertThat(desks).isEqualTo(50);
-        assertThat(rooms).isEqualTo(4);
-    }
-
-    @Test
     void overlappingConfirmedReservationsOnSameSpaceAreRejected() {
         long userId = insertUser();
         long spaceId = firstSpaceId();

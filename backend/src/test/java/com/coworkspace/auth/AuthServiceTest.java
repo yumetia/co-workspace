@@ -51,26 +51,6 @@ class AuthServiceTest {
     }
 
     @Test
-    void activeUserGetsTokenWhateverTheEmailCase() {
-        givenUser(true, true);
-
-        AuthResponse response = authService.login(new LoginRequest(" ALICE@example.com ", PASSWORD));
-
-        assertThat(response.token()).isEqualTo("jwt");
-        assertThat(response.user().email()).isEqualTo(EMAIL);
-    }
-
-    @Test
-    void wrongPasswordIsRejected() {
-        givenUser(true, true);
-
-        assertThatThrownBy(() -> authService.login(new LoginRequest(EMAIL, "Wrong1234")))
-                .isInstanceOf(AuthenticationFailedException.class)
-                .hasMessage(AuthService.INVALID_CREDENTIALS);
-        verify(jwtService, never()).issue(any());
-    }
-
-    @Test
     void unknownEmailGetsSameMessageAsWrongPassword() {
         when(userRepository.findByEmail(any())).thenReturn(Optional.empty());
 

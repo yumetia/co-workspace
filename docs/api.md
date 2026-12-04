@@ -120,5 +120,54 @@ Seuls les comptes `ACTIVE` peuvent se connecter.
 
 ---
 
+## Espaces et équipements
+
+Accès : membre connecté (sinon 401). Les données de référence (50 postes, 4 salles, 8 équipements) sont créées par Flyway.
+
+### `SpaceResponse`
+```json
+{
+  "id": 51,
+  "name": "Salle Atlas",
+  "type": "MEETING_ROOM",
+  "capacity": 4,
+  "description": "Petite salle pour les points rapides et les appels.",
+  "active": true,
+  "plan": { "x": 860, "y": 40, "w": 300, "h": 140 },
+  "equipments": [{ "id": 5, "name": "Écran TV", "icon": "tv" }]
+}
+```
+- `type` vaut `DESK` (poste en open space) ou `MEETING_ROOM`.
+- `plan` : position et taille sur le plan, dans un repère de 1200 × 700.
+- `active` : `false` pour un espace désactivé par un admin (affiché, mais non réservable).
+- `equipments` : triés par nom.
+
+### `SpaceStatusResponse`
+```json
+{ "spaceId": 51, "status": "OCCUPIED", "until": "2026-12-04T11:30:00Z" }
+```
+| `status` | Signification | `until` |
+|---|---|---|
+| `FREE` | Libre maintenant et pour le reste de la journée | `null` |
+| `OCCUPIED` | Une réservation est en cours | fin de la réservation en cours |
+| `RESERVED_LATER_TODAY` | Libre maintenant, réservé plus tard aujourd'hui (heure de Paris) | début de la prochaine réservation |
+| `INACTIVE` | Désactivé par un admin | `null` |
+
+### Endpoints
+
+| Méthode | Route | Accès | Réponse | Erreurs |
+|---|---|---|---|---|
+| GET | `/api/spaces?type=&equipment=&minCapacity=` | connecté | 200 `SpaceResponse[]`, triés par nom, inactifs compris | 400 paramètre invalide |
+| GET | `/api/spaces/{id}` | connecté | 200 `SpaceResponse` | 404 |
+| GET | `/api/spaces/status` | connecté | 200 `SpaceStatusResponse[]` (un par espace) | — |
+| GET | `/api/equipments` | connecté | 200 `[{id, name, icon}]`, triés par nom | — |
+
+Filtres de `/api/spaces`, tous facultatifs et combinables :
+- `type` : `DESK` ou `MEETING_ROOM` ;
+- `equipment` : identifiant d'équipement, répétable (`?equipment=4&equipment=7`). L'espace doit avoir **tous** les équipements demandés ;
+- `minCapacity` : nombre de places minimum.
+
+---
+
 ## Autres modules
-Les endpoints des espaces, réservations, recherche et administration seront ajoutés ici par chaque module.
+Les endpoints des réservations, de la recherche et de l'administration seront ajoutés ici par chaque module.

@@ -57,6 +57,9 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void cleanDatabase() {
+        // Les réservations référencent les membres sans suppression en cascade : on les efface d'abord.
+        jdbc.update("DELETE FROM reservations");
+        jdbc.update("DELETE FROM reservation_series");
         userRepository.deleteAll();
     }
 

@@ -97,10 +97,18 @@ public abstract class IntegrationTest {
     }
 
     /** Jeton contenu dans le dernier lien envoyé par email à cette adresse avec ce modèle. */
-    @SuppressWarnings("unchecked")
     protected String emailedToken(String to, String template) {
+        return emailedToken(to, template, 1);
+    }
+
+    /**
+     * Attend que {@code count} emails de ce modèle soient partis (l'envoi est asynchrone),
+     * puis renvoie le jeton du dernier. Sans cette attente, on pourrait relire le jeton d'un email précédent.
+     */
+    @SuppressWarnings("unchecked")
+    protected String emailedToken(String to, String template, int count) {
         ArgumentCaptor<Map<String, Object>> variables = ArgumentCaptor.forClass(Map.class);
-        verify(mailService, timeout(MAIL_TIMEOUT_MS).atLeastOnce())
+        verify(mailService, timeout(MAIL_TIMEOUT_MS).atLeast(count))
                 .send(eq(to), anyString(), eq(template), variables.capture());
         String link = (String) variables.getValue().get("link");
         return link.substring(link.indexOf("token=") + "token=".length());

@@ -169,5 +169,63 @@ Filtres de `/api/spaces`, tous facultatifs et combinables :
 
 ---
 
+## Réservations
+
+### Règles (heure de Paris)
+| Règle | `detail` en cas de refus (400) |
+|---|---|
+| Fin après le début | L'heure de fin doit être après l'heure de début. |
+| Horaires au quart d'heure | Les horaires doivent être des quarts d'heure (ex. 9h00, 9h15, 9h30, 9h45). |
+| Du lundi au vendredi | L'espace de coworking est fermé le week-end : choisissez un jour du lundi au vendredi. |
+| De 8h à 20h (19h45 → 20h00 accepté) | Les réservations sont possibles de 8h à 20h. |
+| Pas dans le passé (un créneau déjà commencé est refusé) | Ce créneau est déjà passé. |
+| 30 jours à l'avance au maximum | Les réservations sont possibles 30 jours à l'avance au maximum. |
+| Espace actif | Cet espace n'est pas disponible à la réservation. |
+
+Une réservation tient toujours dans **une seule journée** : la requête donne une date et deux heures.
+
+**Conflit** : si l'espace est déjà réservé sur une partie du créneau → **409** « Ce créneau est déjà réservé pour Salle Atlas. ». Deux créneaux bout à bout (9h-11h puis 11h-12h) ne sont pas en conflit. La base de données refuse elle aussi tout chevauchement : deux demandes simultanées ne peuvent pas réussir toutes les deux.
+
+### `ReservationRequest`
+```json
+{ "spaceId": 51, "date": "2026-12-07", "startTime": "09:00", "endTime": "11:30", "title": "Point équipe", "visibility": "PUBLIC" }
+```
+- `date` (`AAAA-MM-JJ`), `startTime` et `endTime` (`HH:mm`) : **heure de Paris**.
+- `title` : obligatoire, 120 caractères maximum.
+- `visibility` : `PRIVATE` (par défaut si absent) ou `PUBLIC`.
+
+### `ReservationResponse`
+```json
+{
+  "id": 3,
+  "space": { "id": 51, "name": "Salle Atlas", "type": "MEETING_ROOM" },
+  "title": "Point équipe",
+  "visibility": "PUBLIC",
+  "startAt": "2026-12-07T08:00:00Z",
+  "endAt": "2026-12-07T10:30:00Z",
+  "status": "CONFIRMED",
+  "owner": { "id": 12, "firstName": "Alice", "lastName": "Martin" }
+}
+```
+`startAt` / `endAt` sont en **UTC** : les afficher avec le fuseau `Europe/Paris`. `status` vaut `CONFIRMED` ou `CANCELLED`.
+
+### Endpoints
+
+| Méthode | Route | Accès | Corps | Réponse | Erreurs |
+|---|---|---|---|---|---|
+| POST | `/api/reservations` | connecté | `ReservationRequest` | 201 `ReservationResponse[]` (une seule réservation pour l'instant ; plusieurs pour une série récurrente) | 400, 404 espace, 409 |
+| GET | `/api/reservations/{id}` | propriétaire ou admin | — | 200 `ReservationResponse` | 403, 404 |
+| PUT | `/api/reservations/{id}` | propriétaire ou admin | `ReservationRequest` | 200 `ReservationResponse` | 400, 403, 404, 409 |
+| DELETE | `/api/reservations/{id}` | propriétaire ou admin | — | 204 (la réservation passe en `CANCELLED`, elle reste dans l'historique) | 400, 403, 404, 409 |
+
+Refus spécifiques à la modification et à l'annulation :
+| Situation | Code | `detail` |
+|---|---|---|
+| Réservation d'un autre membre | 403 | Vous ne pouvez gérer que vos propres réservations. |
+| Déjà annulée | 409 | Cette réservation est déjà annulée. |
+| Déjà commencée ou passée | 400 | Une réservation passée ou en cours ne peut plus être modifiée / annulée. |
+
+---
+
 ## Autres modules
-Les endpoints des réservations, de la recherche et de l'administration seront ajoutés ici par chaque module.
+Les endpoints de la recherche et de l'administration seront ajoutés ici par chaque module.

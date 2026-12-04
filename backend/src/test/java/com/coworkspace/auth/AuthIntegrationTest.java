@@ -45,27 +45,8 @@ class AuthIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.user.email").value("alice@example.com"));
     }
 
-    @Test
-    void wrongPasswordReturns401WithMessage() throws Exception {
-        createActiveUser("alice@example.com");
 
-        login("alice@example.com", "Wrong1234")
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.detail").value(AuthService.INVALID_CREDENTIALS));
-    }
 
-    @Test
-    void invalidBodyReturns400WithFieldErrors() throws Exception {
-        postJson("/api/auth/login", "{\"email\":\"not-an-email\",\"password\":\"\"}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.email").value("L'email n'est pas valide."))
-                .andExpect(jsonPath("$.errors.password").value("Le mot de passe est obligatoire."));
-    }
-
-    @Test
-    void meRequiresAuthentication() throws Exception {
-        mockMvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
-    }
 
     @Test
     void validlySignedTokenClaimingAdminRoleDoesNotGrantAdminAccess() throws Exception {

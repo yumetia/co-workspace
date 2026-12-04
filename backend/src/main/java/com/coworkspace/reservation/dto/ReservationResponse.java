@@ -15,6 +15,7 @@ public record ReservationResponse(
         Instant startAt,
         Instant endAt,
         ReservationStatus status,
+        Long seriesId,
         Owner owner) {
 
     public record SpaceSummary(Long id, String name, SpaceType type) {
@@ -34,6 +35,7 @@ public record ReservationResponse(
                 reservation.getStartAt(),
                 reservation.getEndAt(),
                 reservation.getStatus(),
+                reservation.getSeries() == null ? null : reservation.getSeries().getId(),
                 new Owner(user.getId(), user.getFirstName(), user.getLastName()));
     }
 }

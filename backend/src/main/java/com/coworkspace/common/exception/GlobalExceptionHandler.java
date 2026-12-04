@@ -34,6 +34,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(ex.getStatus(), ex.getMessage());
     }
 
+    /** Série récurrente refusée : on renvoie aussi la liste des dates déjà prises. */
+    @ExceptionHandler(SeriesConflictException.class)
+    public ProblemDetail handleSeriesConflict(SeriesConflictException ex) {
+        ProblemDetail body = problem(ex.getStatus(), ex.getMessage());
+        body.setProperty("conflictingDates", ex.getConflictingDates().stream().map(Object::toString).toList());
+        return body;
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail handleAccessDenied(AccessDeniedException ex) {
         return problem(HttpStatus.FORBIDDEN, "Vous n'avez pas les droits pour effectuer cette action.");

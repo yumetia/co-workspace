@@ -43,6 +43,11 @@ public class Reservation {
     @JoinColumn(name = "space_id", nullable = false)
     private Space space;
 
+    /** Série récurrente dont fait partie cette réservation (null pour une réservation simple). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "series_id")
+    private ReservationSeries series;
+
     @Column(nullable = false)
     private String title;
 
@@ -79,9 +84,10 @@ public class Reservation {
     }
 
     /** Les règles du créneau (horaires, conflits) sont vérifiées par le service avant l'appel. */
-    public static Reservation create(User user, Space space, String title, Visibility visibility,
-                                     Instant startAt, Instant endAt) {
+    public static Reservation create(User user, Space space, ReservationSeries series, String title,
+                                     Visibility visibility, Instant startAt, Instant endAt) {
         Reservation reservation = new Reservation();
+        reservation.series = series;
         reservation.user = user;
         reservation.space = space;
         reservation.title = title.trim();
@@ -131,6 +137,10 @@ public class Reservation {
 
     public Space getSpace() {
         return space;
+    }
+
+    public ReservationSeries getSeries() {
+        return series;
     }
 
     public String getTitle() {

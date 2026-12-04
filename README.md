@@ -30,7 +30,7 @@ Elle remplace le fichier Excel du client et rend les réservations en double **i
 | **Socle technique** | Structure du dépôt, Docker (PostgreSQL + Mailpit), API Spring Boot sécurisée (JWT), schéma de base de données et données de référence, squelette React, CI | ✅ |
 | **Authentification** | Inscription avec validation de l'email, validation manuelle par un admin, connexion, mot de passe oublié / réinitialisation, modification du profil (nom, prénom, téléphone, photo) | ✅ API et interface (PR #38 à #40 + interface) |
 | **Visualisation** | Plan interactif de l'open space et des salles, couleur selon le statut actuel, équipements, nombre de places | 🚧 API terminée, plan en cours |
-| **Réservation** | Filtres (type, équipement, capacité), calendrier de la semaine, réservation récurrente, modification, annulation, historique, événement privé / public | 🚧 API : réserver, modifier, annuler |
+| **Réservation** | Filtres (type, équipement, capacité), calendrier de la semaine, réservation récurrente, modification, annulation, historique, événement privé / public | 🚧 API terminée (réserver, modifier, annuler, récurrence, calendrier, historique), interface à venir |
 | **Administration** | CRUD des espaces et équipements, liste des membres (actif / inactif), validation des inscriptions, tableau de bord (réservations du jour, taux d'occupation de la semaine) | ⏳ |
 | **Notifications** | Emails de confirmation, de rappel 24h avant et d'annulation | ⏳ |
 | **Transverse** | Recherche globale, export PDF de ses réservations, affichage adapté au mobile | ⏳ |

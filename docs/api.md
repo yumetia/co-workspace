@@ -193,6 +193,7 @@ Une réservation tient toujours dans **une seule journée** : la requête donne 
 - `date` (`AAAA-MM-JJ`), `startTime` et `endTime` (`HH:mm`) : **heure de Paris**.
 - `title` : obligatoire, 120 caractères maximum.
 - `visibility` : `PRIVATE` (par défaut si absent) ou `PUBLIC`.
+- `recurrence` (facultatif) : `{ "weeks": 4 }` répète la réservation **chaque semaine**, le même jour et aux mêmes heures. `weeks` est le nombre total d'occurrences, la première comprise (de 2 à 8).
 
 ### `ReservationResponse`
 ```json
@@ -204,19 +205,23 @@ Une réservation tient toujours dans **une seule journée** : la requête donne 
   "startAt": "2026-12-07T08:00:00Z",
   "endAt": "2026-12-07T10:30:00Z",
   "status": "CONFIRMED",
+  "seriesId": null,
   "owner": { "id": 12, "firstName": "Alice", "lastName": "Martin" }
 }
 ```
-`startAt` / `endAt` sont en **UTC** : les afficher avec le fuseau `Europe/Paris`. `status` vaut `CONFIRMED` ou `CANCELLED`.
+`startAt` / `endAt` sont en **UTC** : les afficher avec le fuseau `Europe/Paris`. `status` vaut `CONFIRMED` ou `CANCELLED`. `seriesId` identifie la série récurrente (`null` pour une réservation simple).
 
 ### Endpoints
 
 | Méthode | Route | Accès | Corps | Réponse | Erreurs |
 |---|---|---|---|---|---|
-| POST | `/api/reservations` | connecté | `ReservationRequest` | 201 `ReservationResponse[]` (une seule réservation pour l'instant ; plusieurs pour une série récurrente) | 400, 404 espace, 409 |
+| POST | `/api/reservations` | connecté | `ReservationRequest` | 201 `ReservationResponse[]` (un élément, ou une par occurrence d'une série) | 400, 404 espace, 409 |
+| GET | `/api/reservations?from=&to=&spaceId=` | connecté | — | 200 `CalendarEntryResponse[]` | 400 période invalide |
+| GET | `/api/reservations/me?scope=upcoming\|past` | connecté | — | 200 `ReservationResponse[]` | 400 scope invalide |
 | GET | `/api/reservations/{id}` | propriétaire ou admin | — | 200 `ReservationResponse` | 403, 404 |
 | PUT | `/api/reservations/{id}` | propriétaire ou admin | `ReservationRequest` | 200 `ReservationResponse` | 400, 403, 404, 409 |
 | DELETE | `/api/reservations/{id}` | propriétaire ou admin | — | 204 (la réservation passe en `CANCELLED`, elle reste dans l'historique) | 400, 403, 404, 409 |
+| DELETE | `/api/reservations/series/{id}` | propriétaire ou admin | — | 204 (annule les occurrences **pas encore commencées** ; les passées restent dans l'historique) | 403, 404, 409 plus rien à annuler |
 
 Refus spécifiques à la modification et à l'annulation :
 | Situation | Code | `detail` |
@@ -224,6 +229,41 @@ Refus spécifiques à la modification et à l'annulation :
 | Réservation d'un autre membre | 403 | Vous ne pouvez gérer que vos propres réservations. |
 | Déjà annulée | 409 | Cette réservation est déjà annulée. |
 | Déjà commencée ou passée | 400 | Une réservation passée ou en cours ne peut plus être modifiée / annulée. |
+
+Modifier ou annuler une occurrence (`PUT` / `DELETE /api/reservations/{id}`) ne touche pas aux autres occurrences de la série.
+
+### Réservation récurrente
+- Seule la **première** occurrence doit tomber dans les 30 jours ; la série peut ensuite durer jusqu'à 8 semaines. Toutes les autres règles s'appliquent à chaque occurrence.
+- **Tout ou rien** : si une seule date est déjà prise, aucune réservation n'est créée. Réponse 409 avec la liste des dates en conflit :
+```json
+{
+  "status": 409,
+  "title": "Conflict",
+  "detail": "Ces dates sont déjà prises : 22/12, 05/01. Aucune réservation n'a été créée.",
+  "conflictingDates": ["2026-12-22", "2027-01-05"]
+}
+```
+
+### Calendrier : `GET /api/reservations?from=&to=&spaceId=`
+- `from` (inclus) et `to` (exclu) : dates `AAAA-MM-JJ` en heure de Paris, de 1 à 31 jours (ex. une semaine : `from=2026-12-07&to=2026-12-14`).
+- `spaceId` (facultatif) : un seul espace.
+- Seules les réservations confirmées sont renvoyées, triées par début.
+
+`CalendarEntryResponse` :
+```json
+{
+  "id": 3, "spaceId": 51, "spaceName": "Salle Atlas",
+  "startAt": "2026-12-07T08:00:00Z", "endAt": "2026-12-07T09:00:00Z",
+  "title": "Occupé", "ownerName": null, "visibility": "PRIVATE", "mine": false
+}
+```
+**Confidentialité** : pour une réservation **privée** d'un autre membre, `title` vaut « Occupé » et `ownerName` vaut `null`. Le propriétaire et les admins voient toujours le titre et le nom. Pour une réservation publique, tout le monde les voit.
+
+### Mes réservations : `GET /api/reservations/me?scope=`
+| `scope` | Contenu | Ordre |
+|---|---|---|
+| `upcoming` (par défaut) | confirmées, pas encore terminées (en cours comprises) | de la plus proche à la plus lointaine |
+| `past` | terminées **ou annulées** (historique, avec leur `status`) | de la plus récente à la plus ancienne |
 
 ---
 

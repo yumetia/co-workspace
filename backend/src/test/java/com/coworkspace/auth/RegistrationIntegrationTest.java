@@ -73,7 +73,7 @@ class RegistrationIntegrationTest extends IntegrationTest {
         String firstToken = emailedToken(EMAIL, VERIFY_TEMPLATE);
 
         postJson("/api/auth/resend-verification", "{\"email\":\"%s\"}".formatted(EMAIL)).andExpect(status().isOk());
-        String secondToken = emailedToken(EMAIL, VERIFY_TEMPLATE);
+        String secondToken = emailedToken(EMAIL, VERIFY_TEMPLATE, 2);
 
         verifyEmail(firstToken).andExpect(status().isBadRequest());
         verifyEmail(secondToken).andExpect(status().isOk());
